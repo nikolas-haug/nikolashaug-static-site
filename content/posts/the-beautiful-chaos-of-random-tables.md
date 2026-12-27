@@ -7,6 +7,7 @@ heroImage: ''
 metaDescription: ''
 ogImage: ''
 schemaType: Article
+categories: ''
 ---
 
 Random tables are a useful tool to which I’ve often turned for finding elusive patterns in a narrative. I’ve mentioned my love for playing table top games like Dungeons & Dragons, a pastime accompanied with an inordinate number of random tables. As any who’ve played know, these games rely on dice to settle or resolve narrative outcomes on the spot at the table among friends. The dice roll is compared against the random table (in some case the oracle) and its related text. The results are sometimes unexpected and more often than not demand you take stock of what’s already happened in the story before the moment of the dice roll and then try to remake or reroute things given the new introduced bit of chaos.

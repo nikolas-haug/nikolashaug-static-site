@@ -10,6 +10,8 @@ schemaType: Article
 metaTitle: ''
 metaKeywords: ''
 ogType: article
+categories: ''
+status: draft
 ---
 
 # TODO: edit this page

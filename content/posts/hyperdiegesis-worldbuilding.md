@@ -2,12 +2,13 @@
 title: How Much World in Your World
 date: 2025-03-04
 slug: how-much-world-in-your-world
-excerpt: TBD
+excerpt: ''
 metaTitle: How Much World in Your World | Nikolas Haug
-metaDescription: TBD
-metaKeywords: TBD
+metaDescription: ''
+metaKeywords: ''
 ogType: article
 schemaType: Article
+categories: ''
 ---
 
 In several conversations about worldbuilding last month (in SFF stories, or any other kind of fiction) we talked about how many or how few details you need to make a coherent and captivating story. In terms of the ‘self-editing’ books, and recent revisions in my novel and other short fiction, I’ve decided it’s a lot less than I may have always figured. Several articles and books suggested that it’s better to leave it to the reader to fill in the gaps, that you should leave some things unexplained on purpose, in order to better immerse them in your world and the minds of your characters. <a href="https://www.superdoomedplanet.com/blog/2024/03/04/on-nicholson-bakers-the-mezzanine-and-worldbuilding/" target="_blank" rel="noopener noreferrer">This blog post</a>

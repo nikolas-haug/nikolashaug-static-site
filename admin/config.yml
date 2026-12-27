@@ -3,7 +3,7 @@ backend:
   repo: nikolas-haug/nikolashaug-static-site
   branch: master
 
-local_backend: false
+local_backend: true
 
 media_folder: "assets/images"    # Where uploaded images will be stored
 public_folder: "/images"          # Public URL path for uploaded images
@@ -28,6 +28,7 @@ collections:
       - {label: "OG Description",   name: "ogDescription",   widget: "text",     required: false}
       - {label: "OG Image",         name: "ogImage",         widget: "string",   required: false}
       - {label: "Schema Type",      name: "schemaType",      widget: "string",   required: false}
+      - {label: "Show Posts List",  name: "showPostsList",   widget: "boolean",  required: false, hint: "When true, list every post under the page body. Leave off to hide the list."}
       - {label: "Body",             name: "body",            widget: "markdown",  required: false}
 
   # ── Blog posts ─────────────────────────────────────────────────────────────
@@ -40,6 +41,8 @@ collections:
       - {label: "Title",            name: "title",           widget: "string"}
       - {label: "Date",             name: "date",            widget: "datetime", format: "YYYY-MM-DD", date_format: "YYYY-MM-DD", time_format: false}
       - {label: "Slug",             name: "slug",            widget: "string",   hint: "URL-friendly name, e.g. mapping-whale-song"}
+      - {label: "Status",           name: "status",          widget: "select",   options: ["published", "draft", "private"], default: "draft"}
+      - {label: "Access Key",       name: "accessKey",       widget: "string",   required: false, hint: "Only for private posts. Use a long random value."}
       - {label: "Excerpt",          name: "excerpt",         widget: "text",     required: false, hint: "Short summary shown in the blog listing (1–2 sentences)"}
       - {label: "Hero Image",       name: "heroImage",       widget: "image",    required: false}
       - {label: "Meta Description", name: "metaDescription", widget: "text",     required: false}

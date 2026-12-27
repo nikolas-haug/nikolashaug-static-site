@@ -3,6 +3,7 @@ const path = require('path');
 const { marked } = require('marked');
 const matter = require('front-matter');
 const chokidar = require('chokidar');
+const crypto = require('node:crypto');
 
 const CONTENT_DIR = path.join(__dirname, '../content');
 const TEMPLATES_DIR = path.join(__dirname, '../templates');
@@ -11,6 +12,7 @@ const BUILD_DIR = path.join(__dirname, '../build');
 const ASSETS_DIR = path.join(__dirname, '../assets');
 const STATIC_DIR = path.join(__dirname, '../static');
 const POSTS_DIR = path.join(CONTENT_DIR, 'posts');
+const INCLUDE_DRAFTS = process.argv.includes('--drafts');
 
 // Ensure base build directories exist
 fs.ensureDirSync(BUILD_DIR);
@@ -216,9 +218,9 @@ function formatDate(dateString) {
   if (!dateString) return '';
   let year, month, day;
   if (dateString instanceof Date) {
-    year  = dateString.getUTCFullYear();
+    year = dateString.getUTCFullYear();
     month = dateString.getUTCMonth() + 1;
-    day   = dateString.getUTCDate();
+    day = dateString.getUTCDate();
   } else {
     [year, month, day] = String(dateString).split('-').map(Number);
   }
@@ -285,6 +287,44 @@ ${urlEntries}
 // and renders each one to build/[slug]/index.html.
 // Returns the sorted posts metadata for use in the blog listing.
 // ============================================================
+function getStatus(post) {
+  const status = String(post.frontmatter.status || 'published').trim().toLowerCase();
+  if (!['published', 'draft', 'private'].includes(status)) {
+    console.warn(`Unknown status "${status}" in ${post.slug}.md, treating as draft`);
+    return 'draft';
+  }
+  if (status === 'private' && !post.frontmatter.accessKey) {
+    console.warn(`No accessKey in ${post.slug}.md, treating as draft`);
+    return 'draft';
+  }
+  return status;
+}
+
+function encrypt(text, password) {
+  const salt = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const key = crypto.pbkdf2Sync(password, salt, 310000, 32, 'sha256');
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const data = Buffer.concat([cipher.update(text, 'utf8'), cipher.final(), cipher.getAuthTag()]);
+  return [salt, iv, data].map(b => b.toString('base64')).join('.');
+}
+
+// Swap a private post for a locked version with no identifying metadata
+function lockPost(post, baseUrl) {
+  const secret = `<h2>${post.frontmatter.title}</h2>
+<p>${formatDate(post.frontmatter.date)}</p>
+${post.content}`;
+
+  return {
+    slug: post.slug,
+    frontmatter: { title: 'Private post', metaRobots: 'noindex, nofollow' },
+    content: `<div id="private-post" data-payload="${encrypt(secret, String(post.frontmatter.accessKey))}">
+  <p>This post is private.</p>
+</div>
+<script src="${baseUrl}js/private-post.js"></script>`
+  };
+}
+
 function buildPosts(siteData, generateNavHTML, generateFooterNavHTML, socialIconsHTML, schemaSameAs) {
   if (!fs.existsSync(POSTS_DIR)) {
     console.log('No posts directory found, skipping post build.');
@@ -312,9 +352,19 @@ function buildPosts(siteData, generateNavHTML, generateFooterNavHTML, socialIcon
   const template = readTemplate('post');
   const baseUrl = '../';
 
-  posts.forEach(post => {
-    const slug = post.frontmatter.slug || post.slug;
+  posts.forEach(original => {
+    const status = getStatus(original);
+    const slug = original.frontmatter.slug || original.slug;
     const outputDir = path.join(BUILD_DIR, slug);
+
+    // Remove any page left over from when this post was published
+    if (status === 'draft' && !INCLUDE_DRAFTS) {
+      fs.removeSync(outputDir); 
+      console.log(`- Skipped draft: ${slug}`);
+      return;
+    }
+
+    const post = status === 'private' ? lockPost(original, baseUrl) : original;
     fs.ensureDirSync(outputDir);
 
     const sitemapUrl = `/${slug}/`;
@@ -366,31 +416,21 @@ function buildPosts(siteData, generateNavHTML, generateFooterNavHTML, socialIcon
     console.log(`- Built post: ${slug}/index.html`);
   });
 
-  return posts;
+  return posts.filter(post => getStatus(post) === 'published');
 }
 
-// ============================================================
-// BLOG LISTING BUILDER
-// Reads content/pages/blog.md for meta, combines with the
-// sorted posts list, and renders build/blog/index.html.
-// ============================================================
-function buildBlogListing(posts, siteData, generateNavHTML, generateFooterNavHTML, socialIconsHTML, schemaSameAs) {
-  const blogMdPath = path.join(CONTENT_DIR, 'pages/blog.md');
-  const blogPage = fs.existsSync(blogMdPath)
-    ? processMarkdown(blogMdPath)
-    : { frontmatter: { title: 'Blog' }, content: '', slug: 'blog' };
+// Card markup for every post, newest first. Shared by listing pages.
+function renderPostsList(posts, baseUrl) {
+  if (posts.length === 0) {
+    return '<p>No posts yet. Check back soon!</p>';
+  }
 
-  const baseUrl = '../';
-  const canonicalUrl = `${siteData.siteUrl}/blog/`;
-
-  // Generate post cards HTML
-  const postsList = posts.length > 0
-    ? posts.map(post => {
-        const slug = post.frontmatter.slug || post.slug;
-        const heroImg = post.frontmatter.heroImage
-          ? `<img src="${baseUrl}${post.frontmatter.heroImage.replace(/^\//, '')}" alt="${post.frontmatter.title}" class="post-card__image">`
-          : '';
-        return `
+  return posts.map(post => {
+    const slug = post.frontmatter.slug || post.slug;
+    const heroImg = post.frontmatter.heroImage
+      ? `<img src="${baseUrl}${post.frontmatter.heroImage.replace(/^\//, '')}" alt="${post.frontmatter.title}" class="post-card__image">`
+      : '';
+    return `
     <article class="post-card">
       <a href="${baseUrl}${slug}/" class="post-card__link">
         ${heroImg}
@@ -401,11 +441,25 @@ function buildBlogListing(posts, siteData, generateNavHTML, generateFooterNavHTM
         </div>
       </a>
     </article>`;
-      }).join('\n')
-    : '<p>No posts yet. Check back soon!</p>';
+  }).join('\n');
+}
 
-  const seoMeta = generateSEOMeta(blogPage, siteData, baseUrl, canonicalUrl);
-  const template = readTemplate('blog');
+// ============================================================
+// LISTING PAGE BUILDER
+// Reads a page markdown file for intro copy and the
+// showPostsList flag, then renders the sorted post cards.
+// The list is shown unless frontmatter sets showPostsList: false.
+// ============================================================
+function buildListingPage(posts, siteData, generateNavHTML, generateFooterNavHTML, socialIconsHTML, schemaSameAs, config) {
+  const mdPath = path.join(CONTENT_DIR, `pages/${config.slug}.md`);
+  const page = fs.existsSync(mdPath)
+    ? processMarkdown(mdPath)
+    : { frontmatter: { title: config.defaultTitle }, content: '', slug: config.slug };
+
+  const baseUrl = '../';
+  const canonicalUrl = `${siteData.siteUrl}${config.sitemapUrl}`;
+  const seoMeta = generateSEOMeta(page, siteData, baseUrl, canonicalUrl);
+  const template = readTemplate(config.template);
 
   const backgroundImage = siteData.siteBackgroundImage
     ? `${baseUrl}${siteData.siteBackgroundImage}`
@@ -421,24 +475,29 @@ function buildBlogListing(posts, siteData, generateNavHTML, generateFooterNavHTM
     socialIcons: socialIconsHTML,
     schemaSameAs,
     year: new Date().getFullYear(),
-    title: blogPage.frontmatter.title,
-    content: blogPage.content,
-    postsList,
-    showPostsList: blogPage.frontmatter.showPostsList !== false,
-    heroImage: blogPage.frontmatter.heroImage
-      ? `${baseUrl}${blogPage.frontmatter.heroImage.replace(/^\//, '')}`
+    title: page.frontmatter.title,
+    content: page.content,
+    postsList: renderPostsList(posts, baseUrl),
+    showPostsList: page.frontmatter.showPostsList !== false,
+    heroImage: page.frontmatter.heroImage
+      ? `${baseUrl}${page.frontmatter.heroImage.replace(/^\//, '')}`
       : '',
     backgroundImage,
-    bodyClass: 'page-blog',
+    bodyClass: config.bodyClass,
     baseUrl,
     ...seoMeta
   });
 
-  fs.ensureDirSync(path.join(BUILD_DIR, 'blog'));
-  fs.writeFileSync(path.join(BUILD_DIR, 'blog/index.html'), html);
-  console.log('- Built: blog/index.html');
+  const outputDir = path.join(BUILD_DIR, config.slug);
+  fs.ensureDirSync(outputDir);
+  fs.writeFileSync(path.join(outputDir, 'index.html'), html);
+  console.log(`- Built: ${config.slug}/index.html`);
 
-  return { sitemapUrl: '/blog/', sitemapPriority: '0.9', sitemapChangefreq: 'weekly' };
+  return {
+    sitemapUrl: config.sitemapUrl,
+    sitemapPriority: config.sitemapPriority,
+    sitemapChangefreq: config.sitemapChangefreq
+  };
 }
 
 // Build all content
@@ -543,12 +602,35 @@ function buildAll() {
     });
   });
 
-  // Build blog listing
-  const blogListingMeta = buildBlogListing(posts, siteData, generateNavHTML, generateFooterNavHTML, socialIconsHTML, schemaSameAs);
-  sitemapPages.push({
-    url: blogListingMeta.sitemapUrl,
-    priority: blogListingMeta.sitemapPriority,
-    changefreq: blogListingMeta.sitemapChangefreq
+  // Build blog listing and the full post archive
+  const listingPages = [
+    {
+      slug: 'blog',
+      template: 'blog',
+      defaultTitle: 'Blog',
+      bodyClass: 'page-blog',
+      sitemapUrl: '/blog/',
+      sitemapPriority: '0.9',
+      sitemapChangefreq: 'weekly'
+    },
+    {
+      slug: 'posts',
+      template: 'posts',
+      defaultTitle: 'Archive',
+      bodyClass: 'page-posts',
+      sitemapUrl: '/posts/',
+      sitemapPriority: '0.6',
+      sitemapChangefreq: 'weekly'
+    }
+  ];
+
+  listingPages.forEach(config => {
+    const listingMeta = buildListingPage(posts, siteData, generateNavHTML, generateFooterNavHTML, socialIconsHTML, schemaSameAs, config);
+    sitemapPages.push({
+      url: listingMeta.sitemapUrl,
+      priority: listingMeta.sitemapPriority,
+      changefreq: listingMeta.sitemapChangefreq
+    });
   });
 
   // Generate sitemap.xml

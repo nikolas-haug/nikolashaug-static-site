@@ -7,6 +7,7 @@ heroImage: ''
 metaDescription: ''
 ogImage: ''
 schemaType: Article
+categories: ''
 ---
 
 Last week, I attended an author talk at the University fo Minnesota. The pulitzer prize nominated author, Elif Batuman, give a short reading from her work in progress, excerpts from a chapter in her forthcoming third novel. It was an exhilarating experience watching a published author move through a work in progress in real time, critiquing herself and eschewing sections as she read. Her piece (moving and comedic) was about the search for patterns in a narrative, especially in how one might connect their own personal/fictional narrative, the world/lives of the narrator/protagonist, to historical events and historical dramas/traumas like World War II or the Holocaust, and how this was in fact a means to making meaning out of the chaos of one’s life. The narrator/protagonist of her book had hoped to find these connections in order to validate her own in experiences in terms of being a worthy subject for a novel. Her reading continued in this vein until the narrator/protagonist realized that it’s possible to make meaning out of anything, tie up loose threads where you will for whatever reason, the more you look, the more you read, the more there is to work with and you can connect the dots to the ends of the universe.

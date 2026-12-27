@@ -2,14 +2,15 @@
 title: Mapping whale song with machines
 date: 2024-10-01
 slug: mapping-whale-song
-excerpt: TBD
+excerpt: ''
 heroImage: ''
-metaDescription: TBD
+metaDescription: ''
 ogImage: ''
 schemaType: Article
 metaTitle: Mapping whale song with machines | Nikolas Haug
 metaKeywords: whale song, spectrograph, humpback whale, Roger Payne, music, biology, Nikolas Haug
 ogType: article
+categories: ''
 ---
 
 _\*Culled from a longer thread about visual art in relation to your writing_

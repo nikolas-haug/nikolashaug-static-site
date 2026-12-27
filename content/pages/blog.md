@@ -19,6 +19,8 @@ I write a bi-monthly newsletter. You can sign up to receive my collected thought
 <a href="{{baseUrl}}where-patterns-in-narrative-might-lead/">Getting Lost in the Patterns of Narrative</a> <br>
 <i>Going down the rabbit hole when editing your work</i>
 
+<div class="text-center"><a href="/posts/" class="button text-center">View All Posts</a></div>
+
 I will update this page from time to time with new entries from the newsletters or other scribblings. If you want the full content every month, please sign up for my newsletter below and also grab a copy of my short story when you do.
 
 <div class="text-center"><button class="ml-onclick-form" onclick="ml('show', 'vMP8qa', true)">Get my short story</button></div>

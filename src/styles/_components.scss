@@ -145,6 +145,12 @@
 // BLOG POST CARDS (listing page)
 // =====================================================
 
+.page-posts .posts-intro h1 {
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid #2e3a4d;
+}
+
 .posts-list {
     display: flex;
     flex-direction: column;
@@ -157,6 +163,7 @@
     padding-bottom: 2rem;
 
     &:last-child {
+        padding-bottom: 0;
         border-bottom: none;
     }
 }
@@ -189,6 +196,7 @@
     font-family: $font-family-heading;
     color: $color-heading;
     font-size: $h3-small;
+    margin-top: 0;
     margin-bottom: 0.35rem;
     transition: color 0.2s;
 

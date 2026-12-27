@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+{{> head}}
+<body class="{{bodyClass}}">
+    {{> header}}
+
+    <main class="site-main">
+        <div class="container">
+            {{#content}}
+            <div class="page-content posts-intro">
+                {{content}}
+            </div>
+            {{/content}}
+
+            {{#showPostsList}}
+            <section class="posts-list" aria-label="All posts">
+                {{postsList}}
+            </section>
+            {{/showPostsList}}
+        </div>
+    </main>
+
+    {{> footer}}
+</body>
+</html>
